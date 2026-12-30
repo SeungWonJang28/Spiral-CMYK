@@ -4,7 +4,15 @@ Turn a photo into four variable-width spirals. Follow them from the center, insp
 
 [한국어](README.ko.md) · [Start the studio](#run-locally) · [Create 3MF models](#print-a-spiral) · [Compare print times](#does-a-spiral-save-time) · [Calibrate filaments](PRINTING.md)
 
+**[Try Spiral CMYK online](https://seungwonjang28.github.io/Spiral-CMYK/)** · [Explore ink overlap & 3D lighting](https://seungwonjang28.github.io/Spiral-CMYK/proof.html)
+
 ![Spiral CMYK renders Van Gogh with four paths and a magnified view of their shared origin](docs/cover.jpg)
+
+## From a photo to editable ink layers
+
+Choose a photo, switch off black, and export **SVG**. Each enabled ink is a separate variable-width filled path. Choose a 150, 200 or 250 mm square page. **Measure ink** counts the 16 combinations of ink and bare paper and exports **CSV** with areas in mm². Toggle black again to see where it overlaps another color.
+
+The browser estimates area on a 1440 px square with a 50% coverage threshold. SVG colors use RGB multiply blending and may vary across viewers. The Python studio models ink spread and exports separate plotter centerlines.
 
 ## Try your own photo in a browser
 
