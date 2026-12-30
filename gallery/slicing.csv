@@ -1,0 +1,13 @@
+artwork,diameter_mm,layout,estimated_s,travel_s,filament_changes,filament_g
+VanGogh,200,spiral,3973.29,810.0,3,24.34
+VanGogh,200,3 mm mosaic,5293.05,1355.8,3,24.25
+VanGogh,200,1 mm mosaic,9670.8,4201.14,3,24.08
+Hokusai,200,spiral,3906.85,786.0,3,24.31
+Hokusai,200,3 mm mosaic,5433.39,1401.89,3,24.21
+Hokusai,200,1 mm mosaic,10038.78,4169.97,3,23.98
+VanGogh,250,spiral,5615.67,1175.54,3,37.15
+VanGogh,250,3 mm mosaic,7846.99,2140.85,3,37.01
+VanGogh,250,1 mm mosaic,15410.2,7269.39,3,36.76
+Hokusai,250,spiral,5532.8,1146.37,3,37.11
+Hokusai,250,3 mm mosaic,8099.1,2235.82,3,36.94
+Hokusai,250,1 mm mosaic,16001.92,7238.15,3,36.61

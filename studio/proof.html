@@ -1,0 +1,1142 @@
+<!doctype html>
+<html lang="en" data-site="yes">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spiral CMYK · Interactive spiral art and multicolor 3D printing</title>
+    <meta
+      name="description"
+      content="Explore CMYK spiral art in your browser. Inspect ink coverage, compare color error and relight a four-filament print. Generate PNG, SVG, MP4 and 3MF files with Python."
+    />
+    <meta property="og:title" content="Spiral CMYK · Explore a photograph made of four spirals" />
+    <meta
+      property="og:description"
+      content="Inspect ink overlap and color error, then move the light around a simulated four-filament print."
+    />
+    <meta name="theme-color" content="#f7f6f1" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      [hidden],
+      html[data-site="no"] .public {
+        display: none !important;
+      }
+      :root {
+        --text: #1c2825;
+        --mid: #58635e;
+        --edge: #e1e2dc;
+        --accent: #006354;
+        --surface: #f7f6f1;
+      }
+      body {
+        margin: 0;
+        font:
+          15px/1.5 system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        color: var(--text);
+        background: var(--surface);
+        font-variant-numeric: tabular-nums;
+        word-break: keep-all;
+      }
+      header {
+        border-bottom: 1px solid var(--edge);
+        background: #fff;
+      }
+      main,
+      .bar,
+      footer {
+        width: min(1180px, 94vw);
+        margin: auto;
+      }
+      .bar,
+      .line,
+      nav,
+      .tabs,
+      .heading,
+      .switch {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .bar {
+        height: 67px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        font-weight: 800;
+        font-size: 22px;
+        letter-spacing: -1px;
+        gap: 9px;
+      }
+      .brand svg {
+        width: 38px;
+        height: 38px;
+      }
+      .tag {
+        font-size: 13px;
+        color: var(--mid);
+        border-left: 1px solid var(--edge);
+        padding-left: 16px;
+        margin-left: 8px;
+      }
+      .space {
+        flex: 1;
+      }
+      button,
+      a,
+      select,
+      input {
+        font: inherit;
+      }
+      button,
+      select,
+      a.button {
+        border: 1px solid var(--edge);
+        background: #fff;
+        color: var(--text);
+        padding: 8px 14px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 14px;
+        text-decoration: none;
+      }
+      button:hover,
+      select:hover {
+        border-color: #839a8f;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      canvas:focus-visible {
+        outline: 3px solid #038487;
+        outline-offset: 3px;
+      }
+      a {
+        color: var(--accent);
+        text-underline-offset: 3px;
+      }
+      .dark,
+      a.dark {
+        background: var(--text);
+        color: white;
+        border-color: var(--text);
+      }
+      .heading {
+        margin: 25px 0 19px;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      h1,
+      h2,
+      p,
+      figure {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(26px, 3.3vw, 40px);
+        letter-spacing: -0.048em;
+        line-height: 1.18;
+      }
+      h2 {
+        font-size: 20px;
+        letter-spacing: -0.04em;
+      }
+      p {
+        color: var(--mid);
+      }
+      .heading p {
+        margin-top: 6px;
+      }
+      select {
+        padding: 10px 14px;
+        max-width: 100%;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.67fr) minmax(350px, 1fr);
+        gap: 20px;
+        align-items: start;
+      }
+      .art,
+      .panel {
+        background: #fff;
+        border: 1px solid var(--edge);
+        border-radius: 18px;
+        overflow: hidden;
+      }
+      .tabs {
+        margin: 12px auto 0;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+      .tabs button {
+        border: 0;
+        color: #56605b;
+        padding: 7px 13px;
+      }
+      .tabs button:hover {
+        background: #eef2ed;
+      }
+      .tabs .active,
+      .tabs .active:hover {
+        background: var(--text);
+        color: white;
+      }
+      .stage {
+        margin: 10px auto;
+        position: relative;
+        max-width: 100%;
+        width: fit-content;
+        line-height: 0;
+      }
+      #work {
+        display: block;
+        max-width: 100%;
+        max-height: clamp(410px, 60vh, 720px);
+        height: auto;
+        width: auto;
+        cursor: crosshair;
+        touch-action: pan-y;
+      }
+      #mark {
+        pointer-events: none;
+        position: absolute;
+        width: 27px;
+        height: 27px;
+        border: 2px solid white;
+        outline: 2px solid #16221fb3;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        box-shadow: 0 2px 10px #0005;
+      }
+      #mark:after {
+        content: "";
+        background: white;
+        box-shadow: 0 0 0 1px #0009;
+        position: absolute;
+        inset: 9px;
+        border-radius: 50%;
+      }
+      #legend {
+        padding: 12px 21px;
+        border-top: 1px solid var(--edge);
+        font-size: 13px;
+        justify-content: space-between;
+        color: var(--mid);
+        min-height: 51px;
+      }
+      #end,
+      #explain {
+        white-space: nowrap;
+      }
+      input[type="range"] {
+        accent-color: var(--accent);
+        width: 90%;
+        min-width: 60px;
+        cursor: pointer;
+      }
+      .panel {
+        padding: 22px 24px;
+      }
+      .line {
+        justify-content: space-between;
+      }
+      .eyebrow {
+        text-transform: uppercase;
+        font-size: 11px;
+        font-weight: 760;
+        letter-spacing: 0.13em;
+        color: var(--accent);
+      }
+      .metric {
+        font-size: 31px;
+        font-weight: 700;
+        letter-spacing: -1.4px;
+        line-height: 1.35;
+        margin-top: 4px;
+      }
+      .metric strong {
+        color: var(--accent);
+      }
+      .metric small {
+        color: #7c837e;
+        font-weight: 400;
+      }
+      hr {
+        border: 0;
+        border-bottom: 1px solid var(--edge);
+        margin: 16px 0;
+      }
+      #lens {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--edge);
+        border-radius: 11px;
+        margin: 12px 0 8px;
+      }
+      .sub,
+      small {
+        font-size: 13px;
+        color: var(--mid);
+        line-height: 1.5;
+      }
+      #inks {
+        display: grid;
+        gap: 7px;
+        margin: 12px 0;
+      }
+      .ink {
+        display: grid;
+        grid-template-columns: 26px 1fr 55px;
+        align-items: center;
+        gap: 11px;
+        text-align: right;
+        width: 100%;
+        padding: 3px;
+        border: 0;
+        font-size: 14px;
+      }
+      .ink:hover {
+        background: #f2f4f1;
+      }
+      .ink b {
+        font-size: 13px;
+        text-align: center;
+        border-radius: 6px;
+        background: var(--color);
+        color: white;
+        line-height: 26px;
+      }
+      .ink:nth-child(3) b {
+        color: #332300;
+      }
+      .ink span {
+        background: #efefeb;
+        border-radius: 5px;
+        height: 8px;
+        overflow: hidden;
+      }
+      .ink i {
+        display: block;
+        height: 100%;
+        background: var(--color);
+        border-radius: inherit;
+      }
+      .ink[aria-pressed="false"] {
+        opacity: 0.52;
+      }
+      .ink[aria-pressed="false"] b {
+        text-decoration: line-through;
+      }
+      .plain {
+        background: transparent;
+        padding: 3px;
+        border: none;
+        color: var(--accent);
+        font-size: 13px;
+      }
+      #swatch {
+        width: 26px;
+        height: 26px;
+        border: 1px solid var(--edge);
+        border-radius: 6px;
+      }
+      details {
+        font-size: 13px;
+        margin-top: 13px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 650;
+      }
+      #states {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px 19px;
+        padding-top: 10px;
+      }
+      .state {
+        display: flex;
+        justify-content: space-between;
+        color: var(--mid);
+      }
+      .palette {
+        height: 10px;
+        border-radius: 6px;
+        flex: 1;
+        background: linear-gradient(90deg, #133a42, #42ad93, #f7d66d, #d24e38);
+      }
+      #angles {
+        display: flex;
+        gap: 4px;
+        justify-content: space-between;
+        margin: 20px 0;
+      }
+      #angles button {
+        padding: 3px;
+        flex: 1;
+        font-size: 11px;
+        border: 0;
+        color: var(--mid);
+      }
+      #angles i {
+        display: block;
+        background: #d9e4df;
+        border-radius: 4px;
+        margin: 0 1px 6px;
+      }
+      #angles .selected i {
+        background: var(--accent);
+      }
+      #angles .selected {
+        font-weight: 800;
+        color: var(--accent);
+      }
+      .info {
+        margin: 24px 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 32px;
+      }
+      .info p {
+        margin: 6px 0;
+        font-size: 14px;
+      }
+      footer {
+        font-size: 13px;
+        padding: 18px 0 30px;
+        border-top: 1px solid var(--edge);
+        color: var(--mid);
+      }
+      :lang(ko) {
+        letter-spacing: -0.025em;
+      }
+      @media (max-width: 930px) {
+        .grid {
+          grid-template-columns: 1fr 330px;
+          gap: 12px;
+        }
+        .panel {
+          padding: 17px;
+        }
+        .tag {
+          display: none;
+        }
+        .tabs button {
+          font-size: 13px;
+          padding: 6px 8px;
+        }
+        .tabs {
+          gap: 3px;
+        }
+        .heading p {
+          font-size: 14px;
+        }
+      }
+      @media (max-width: 765px) {
+        .grid,
+        .info {
+          grid-template-columns: 1fr;
+        }
+        .info {
+          gap: 15px;
+        }
+        .bar {
+          height: 58px;
+        }
+        .brand {
+          font-size: 18px;
+          gap: 4px;
+        }
+        .brand svg {
+          width: 30px;
+        }
+        .bar button,
+        .bar a.button {
+          padding: 7px 9px;
+          font-size: 12px;
+        }
+        .heading {
+          margin: 18px 0 14px;
+        }
+        .heading select {
+          font-size: 13px;
+          padding: 7px;
+        }
+        .heading p {
+          font-size: 13px;
+        }
+        .art,
+        .panel {
+          border-radius: 12px;
+        }
+        .stage {
+          max-width: 95%;
+        }
+        #legend {
+          padding: 8px 12px;
+          font-size: 12px;
+        }
+        #lens {
+          max-height: 145px;
+          object-fit: cover;
+        }
+        .tabs {
+          padding: 0 5px;
+        }
+        .metric {
+          font-size: 27px;
+        }
+        .info {
+          margin: 17px 4px;
+        }
+        .panel {
+          padding: 17px;
+        }
+        #angles button {
+          min-width: 0;
+        }
+        .tabs button {
+          padding: 7px 8px;
+        }
+        #work {
+          max-height: 54vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <div class="brand">
+          <svg viewBox="0 0 40 40" fill="none" stroke-width="3.2" stroke-linecap="round" aria-hidden="true">
+            <path id="curve" d="M20 20c0-8 12-9 14 0s-7 16-14 16" stroke="#009acf" />
+            <path d="M20 20c8 0 9 12 0 14s-16-7-16-14" stroke="#d62967" />
+            <path d="M20 20c0 8-12 9-14 0S13 4 20 4" stroke="#f6bb18" />
+            <path d="M20 20c-8 0-9-12 0-14s16 7 16 14" stroke="#17231f" /></svg
+          >Spiral CMYK
+        </div>
+        <span class="tag" data-ko="인터랙티브 출력 분석">Interactive proof</span>
+        <div class="space"></div>
+        <button id="lang">한국어</button><a id="repo" hidden class="dark button">GitHub ↗</a>
+      </div>
+    </header>
+    <main>
+      <noscript
+        >Enable JavaScript to inspect the CMYK artwork.
+        <a class="public" href="portrait-art.webp">View the Van Gogh spiral image</a></noscript
+      >
+      <div class="heading">
+        <div>
+          <h1 data-ko="나선 위의 네 가지 잉크">CMYK spiral art, up close</h1>
+          <p data-ko="그림을 짚어 각 영역의 선과 색을 확인하세요. 잉크를 껐다 켜면 배합이 달라집니다.">
+            Point at the artwork to inspect a stroke. Switch off an ink to see what it contributes.
+          </p>
+        </div>
+        <select class="public" id="sample" aria-label="Artwork">
+          <option value="portrait" data-ko="반 고흐 · 자화상">Van Gogh · Self-Portrait</option>
+          <option value="wave" data-ko="호쿠사이 · 가나가와의 큰 파도">Hokusai · The Great Wave</option>
+        </select>
+      </div>
+      <div class="grid">
+        <section class="art">
+          <nav class="tabs" aria-label="View">
+            <button data-mode="art" class="active" data-ko="나선">Spiral</button>
+            <button data-mode="compare" data-ko="전후 비교">Before / after</button>
+            <button data-mode="mix" data-ko="잉크 배합">Ink mix</button>
+            <button data-mode="proof" data-ko="관찰색">Proof</button>
+            <button data-mode="error" data-ko="색차 지도">ΔE map</button>
+            <button data-mode="light" data-ko="3D 조명">3D light</button>
+          </nav>
+          <div class="stage">
+            <canvas
+              id="work"
+              width="800"
+              height="800"
+              tabindex="0"
+              aria-label="Inspect the spiral with the pointer or arrow keys"
+            ></canvas>
+            <div id="mark"></div>
+          </div>
+          <div class="line" id="legend">
+            <span id="explain"></span>
+            <div class="palette" hidden></div>
+            <input type="range" id="range" aria-label="Comparison or lighting position" hidden /><span
+              id="end"
+            ></span>
+          </div>
+        </section>
+        <aside class="panel">
+          <section id="paper">
+            <div class="line">
+              <span class="eyebrow" data-ko="전체 평균 색차">Mean color error</span><small>ΔE00</small>
+            </div>
+            <div id="mean" class="metric"></div>
+            <p class="sub" id="progress"></p>
+            <div class="line" id="jumps" hidden>
+              <button class="plain" id="gain" data-ko="최대 개선 지점">Largest gain</button>
+              <button class="plain" id="worst" data-ko="최대 잔여 오차">Highest error</button>
+              <button class="plain" id="unlock" data-ko="고정 해제">Unpin</button>
+            </div>
+            <hr />
+            <div class="line">
+              <h2 data-ko="잉크 확대경">Ink microscope</h2>
+              <small id="coordinate"></small>
+            </div>
+            <canvas
+              id="lens"
+              width="720"
+              height="224"
+              aria-label="Enlarged detail of the final spiral"
+            ></canvas>
+            <div class="line sub"><span id="area"></span><span id="local"></span></div>
+            <hr />
+            <div class="line">
+              <span class="eyebrow" data-ko="선택 영역의 점유율">Local coverage</span
+              ><button id="reset" class="plain" data-ko="모두 켜기">All inks</button>
+            </div>
+            <div id="inks"></div>
+            <div class="line sub">
+              <div id="swatch"></div>
+              <span id="paperArea"></span><span id="overlap"></span>
+            </div>
+            <details>
+              <summary data-ko="16가지 겹침 상태와 면적">All 16 ink states by area</summary>
+              <div id="states"></div>
+            </details>
+          </section>
+          <section id="lighting" hidden>
+            <span class="eyebrow" data-ko="동일한 3MF 형상">Fixed 3MF geometry</span>
+            <div class="metric" id="azimuth"></div>
+            <p class="sub" id="plateInfo"></p>
+            <hr />
+            <div class="line">
+              <h2 data-ko="조명별 평균 색차">Error by light direction</h2>
+              <small>ΔE00</small>
+            </div>
+            <div id="angles"></div>
+            <div class="line">
+              <span id="lightScore"></span
+              ><button class="plain" id="best" data-ko="최소 색차로 이동">Show lowest</button>
+            </div>
+            <hr />
+            <label class="switch"
+              ><input type="checkbox" id="eye" /><span data-ko="관찰 거리 적용"
+                >Apply viewing distance</span
+              ></label
+            >
+            <p class="sub" id="lightInfo"></p>
+            <hr />
+            <p
+              data-ko="빛의 방위각만 바꾼 시뮬레이션입니다. 리본 폭과 시선은 고정하며 실물 색은 달라질 수 있습니다."
+            >
+              Only the light azimuth changes. Ribbon widths and the observer stay fixed. The values are
+              simulations and can differ from a physical print.
+            </p>
+          </section>
+        </aside>
+      </div>
+      <section class="info">
+        <div>
+          <h2 data-ko="나선에서 색이 생기는 원리">How the spiral makes color</h2>
+          <p
+            data-ko="중심에서 90° 간격으로 출발하는 네 선의 폭을 조절합니다. 잉크 배합은 실제로 계산한 16개 상태의 면적을 선형 RGB로 합산합니다. 한 영역에 여러 잉크가 겹칠 수 있어 채널별 합은 100%를 넘을 수 있습니다."
+          >
+            Four variable-width paths leave the center 90° apart. Ink mix combines the sampled areas of 16
+            overlap states in linear RGB. The channel percentages can add up to more than 100% because inks
+            can overlap.
+          </p>
+        </div>
+        <div>
+          <h2 data-ko="색차 지도를 읽는 법">Reading the color error map</h2>
+          <p
+            data-ko="ΔE00은 작을수록 원본과 가깝습니다. 지도는 최적화된 전체 잉크 결과와 원본 사이의 필터 적용 후 평균 색차입니다. 잉크 스위치는 배합 보기에서만 작동합니다."
+          >
+            Lower ΔE00 means a closer match. The map averages the filtered color error of the final four-ink
+            image against the source in each tile. Ink switches affect the mix view only.
+          </p>
+        </div>
+      </section>
+      <section class="info public">
+        <div>
+          <h2 data-ko="내 사진으로 만드는 나선 아트">Make spiral art from your photo</h2>
+          <p
+            data-ko="Spiral CMYK는 사진에서 나선형 하프톤을 생성하는 로컬 Python 작업실입니다. PNG 포스터, SVG 펜 플로터 경로, MP4 영상, Bambu Studio용 다색 3MF를 내보냅니다."
+          >
+            Spiral CMYK is a local Python spiral art generator. Export PNG posters, SVG pen plotter paths,
+            MP4 drawing videos or multicolor 3MF models for Bambu Studio.
+          </p>
+          <a id="download" hidden data-ko="GitHub에서 프로젝트 열기 ↗">Get Spiral CMYK on GitHub ↗</a>
+        </div>
+        <div>
+          <h2 data-ko="작품 출처">Original paintings</h2>
+          <p>The Metropolitan Museum of Art · Open Access</p>
+          <a href="https://www.metmuseum.org/art/collection/search/436532">Vincent van Gogh, 1887</a> ·
+          <a href="https://www.metmuseum.org/art/collection/search/45434"
+            >Katsushika Hokusai, ca. 1830–32</a
+          >
+        </div>
+      </section>
+    </main>
+    <footer><span id="meta"></span><span id="msg" role="status"></span></footer>
+    <!--DATA-->
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const publicSite = document.documentElement.dataset.site === "yes";
+      const ctx = $("work").getContext("2d"),
+        lens = $("lens").getContext("2d");
+      const inks = "CMYK",
+        colors = ["#0084b5", "#ce2364", "#ffcb1e", "#21242d"];
+      let ko = navigator.language.startsWith("ko"),
+        d,
+        imgs,
+        mode = "art",
+        mask = 15,
+        x = 0,
+        y = 0,
+        pinned = false,
+        split = 50,
+        step = 0,
+        version = 0;
+      const tr = (a, b) => (ko ? b : a),
+        fmt = (v) => v.toFixed(2),
+        pct = (v) => (v * 100).toFixed(1) + "%";
+      const node = (tag, text, cls) => {
+        const elem = document.createElement(tag);
+        if (text !== null) elem.textContent = text;
+        if (cls) elem.className = cls;
+        return elem;
+      };
+      function language() {
+        document.documentElement.lang = ko ? "ko" : "en";
+        $("lang").textContent = ko ? "EN" : "한국어";
+        document.querySelectorAll("[data-ko]").forEach((el) => {
+          if (!el.dataset.en) el.dataset.en = el.textContent;
+          el.textContent = tr(el.dataset.en, el.dataset.ko);
+        });
+        if (d) show(mode);
+      }
+      function mix(counts, active) {
+        const a = Array(16).fill(0);
+        let n = 0,
+          b = 0;
+        for (let k = 0; k < 16; k++) {
+          a[k & active] += counts[k];
+          n += counts[k];
+        }
+        const rgb = [0, 0, 0];
+        for (let k = 0; k < 16; k++) {
+          if (k & (k - 1)) b += a[k];
+          for (let c = 0; c < 3; c++) rgb[c] += a[k] * d.table[k][c];
+        }
+        return {
+          a,
+          n,
+          b,
+          rgb: rgb.map((v) => {
+            const f = v / (65535 * Math.max(1, n));
+            return Math.round(255 * (f <= 0.0031308 ? 12.92 * f : 1.055 * f ** (1 / 2.4) - 0.055));
+          }),
+        };
+      }
+      function heat(t) {
+        const ramp = [
+          [19, 58, 66],
+          [66, 173, 147],
+          [247, 214, 109],
+          [210, 78, 56],
+        ];
+        const a = Math.min(3, Math.max(0, (t * 3) / 15)),
+          i = Math.min(2, Math.floor(a));
+        return ramp[i].map((v, j) => v + (a - i) * (ramp[i + 1][j] - v));
+      }
+      function drawGrid() {
+        const layer = document.createElement("canvas");
+        layer.width = d.nx;
+        layer.height = d.ny;
+        const g = layer.getContext("2d"),
+          pixels = g.createImageData(d.nx, d.ny);
+        d.counts.forEach((values, i) => {
+          const ink = mode === "mix" ? mix(values, mask) : null,
+            e = d.errors[1][i];
+          const valid = ink ? ink.n : e >= 0 && values.some(Boolean);
+          const color = mode === "mix" ? ink.rgb : heat(e);
+          pixels.data.set(valid ? [...color, 255] : [255, 255, 255, 255], 4 * i);
+        });
+        g.putImageData(pixels, 0, 0);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(layer, 0, 0, ctx.canvas.width, ctx.canvas.height);
+        ctx.imageSmoothingEnabled = true;
+      }
+      function point(i, j) {
+        const k = i + j * d.nx;
+        if (!d.counts[k]?.some(Boolean)) return;
+        x = i;
+        y = j;
+        const mx = (x + 0.5) / d.nx,
+          my = (y + 0.5) / d.ny;
+        $("mark").style.left = mx * 100 + "%";
+        $("mark").style.top = my * 100 + "%";
+        $("coordinate").textContent =
+          (pinned ? tr("Pinned · ", "고정 · ") : "") + (x + 1) + " / " + (y + 1);
+        $("unlock").disabled = !pinned;
+        const im = imgs.art,
+          w = im.width,
+          h = im.height;
+        const ww = Math.min(w * 0.15, h * 0.44),
+          hh = (ww * lens.canvas.height) / lens.canvas.width;
+        lens.fillStyle = "#f5f5f1";
+        lens.fillRect(0, 0, 720, 224);
+        lens.drawImage(im, mx * w - ww * 0.5, my * h - hh * 0.5, ww, hh, 0, 0, 720, 224);
+        const bw = (w / d.nx / ww) * 720,
+          bh = (h / d.ny / hh) * 224;
+        for (const [line, color] of [
+          [5, "#fff"],
+          [2, "#182523"],
+        ]) {
+          lens.strokeStyle = color;
+          lens.lineWidth = line;
+          lens.strokeRect(360 - bw / 2, 112 - bh / 2, bw, bh);
+        }
+        const active = mode === "mix" ? mask : 15;
+        const { a, n, b, rgb } = mix(d.counts[k], active);
+        $("swatch").style.background = "rgb(" + rgb.join(",") + ")";
+        $("area").textContent = fmt(n * d.area) + " mm²";
+        $("local").textContent =
+          d.errors[0][k] < 0 ? "ΔE00 —" : "ΔE00 " + fmt(d.errors[0][k]) + " → " + fmt(d.errors[1][k]);
+        $("paperArea").textContent = tr("Paper ", "종이 ") + pct(a[0] / n);
+        $("overlap").textContent = tr("Overlap ", "겹침 ") + pct(b / n);
+        for (let c = 0; c < 4; c++) {
+          const button = $("inks").children[c];
+          const value = a.reduce((v, n, k) => v + (k & (1 << c) ? n : 0), 0) / n;
+          button.querySelector("i").style.width = pct(value);
+          button.lastElementChild.textContent = pct(value);
+          button.setAttribute("aria-pressed", String(!!(active & (1 << c))));
+        }
+        if (document.querySelector("details").open) {
+          $("states").replaceChildren(
+            ...a.map((v, i) => {
+              const state = node("div", null, "state");
+              state.append(
+                node("span", [...inks].filter((_, j) => i & (1 << j)).join("") || tr("Paper", "종이")),
+                node("span", pct(v / n)),
+              );
+              return state;
+            }),
+          );
+        }
+      }
+      function showLight() {
+        const l = d.light,
+          z = l.angles[step],
+          best = Math.min(...l.angles.map((a) => a.mean));
+        $("azimuth").textContent = z.azimuth.toFixed(1) + "°";
+        $("plateInfo").textContent =
+          "Ø " +
+          l.diameter +
+          " × " +
+          l.thickness.toFixed(2) +
+          " mm · " +
+          l.finish +
+          " · " +
+          tr("tilt ", "기울기 ") +
+          l.tilt +
+          "°";
+        $("lightInfo").textContent = tr("Viewing distance ", "관찰 거리 ") + l.distance + " mm";
+        $("lightScore").textContent = tr("Mean ", "평균 ") + fmt(z.mean) + " · P95 " + fmt(z.p95);
+        const max = Math.max(...l.angles.map((a) => a.mean), 0.001);
+        $("angles").replaceChildren(
+          ...l.angles.map((a, j) => {
+            const button = node("button", null, j === step ? "selected" : "");
+            const bar = node("i", null);
+            bar.style.height = 2 + (96 * a.mean) / max + "px";
+            button.title = fmt(a.mean);
+            button.append(bar, Math.round(a.azimuth) + "°");
+            button.onclick = () => {
+              step = j;
+              show(mode);
+            };
+            return button;
+          }),
+        );
+        $("best").onclick = () => {
+          step = l.angles.findIndex((a) => a.mean === best);
+          show(mode);
+        };
+        const img = new Image(),
+          id = ++version;
+        img.onload = () => {
+          if (id === version) ctx.drawImage(img, 0, 0, ctx.canvas.width, ctx.canvas.height);
+        };
+        img.onerror = () => {
+          if (id === version) fail(Error(tr("Light preview unavailable", "조명 이미지 없음")));
+        };
+        img.src = $("eye").checked ? z.eye : z.photo;
+      }
+      function show(view) {
+        if (!d) return;
+        version++;
+        mode = view;
+        if (mode !== "mix") mask = 15;
+        const isLight = mode === "light",
+          proof = mode === "proof",
+          compare = mode === "compare" || proof;
+        document.querySelectorAll("[data-mode]").forEach((b) => {
+          const on = b.dataset.mode === mode;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-pressed", String(on));
+        });
+        $("jumps").hidden = mode !== "error";
+        $("paper").hidden = isLight;
+        $("lighting").hidden = !isLight;
+        $("mark").hidden = isLight;
+        const ratio = isLight ? 1 : d.width / d.height;
+        ctx.canvas.width = Math.max(1, Math.round(1500 * Math.min(ratio, 1)));
+        ctx.canvas.height = Math.max(1, Math.round(1500 / Math.max(1, ratio)));
+        const w = ctx.canvas.width,
+          h = ctx.canvas.height;
+        const range = $("range");
+        range.hidden = !compare && !isLight;
+        range.max = isLight ? 7 : 100;
+        range.value = isLight ? step : split;
+        document.querySelector(".palette").hidden = mode !== "error";
+        $("end").textContent = "";
+        $("mean").replaceChildren(fmt(d.mean[0]), node("small", " → "), node("strong", fmt(d.mean[1])));
+        $("progress").textContent = tr(
+          "Initial → accepted · lower is closer",
+          "초기 → 최종 · 작을수록 원본에 가깝습니다",
+        );
+        if (d.draft) document.querySelector(".tag").textContent = tr("Draft proof", "초안 분석");
+        $("meta").textContent =
+          "Spiral CMYK   ·   " +
+          d.width +
+          " × " +
+          d.height +
+          " px   ·   " +
+          d.pitch +
+          " mm " +
+          tr("pitch", "피치") +
+          "   ·   " +
+          d.turns +
+          tr(" turns", "회전");
+        $("msg").textContent = "";
+        if (isLight) {
+          $("explain").textContent = tr("Azimuth", "방위각");
+          $("end").textContent = step + 1 + " / 8";
+          showLight();
+          return;
+        }
+        // Load the comparison images only when needed, even on file://.
+        if (compare) {
+          const needed = proof ? ["target", "proof"] : ["initial"];
+          const wait = [];
+          for (const name of needed) {
+            if (!imgs[name]) {
+              const image = new Image();
+              image.src = d[name];
+              imgs[name] = image;
+            }
+            if (!imgs[name].complete || !imgs[name].naturalWidth) wait.push(imgs[name].decode());
+          }
+          if (wait.length) {
+            const id = version;
+            $("explain").textContent = tr("Loading…", "불러오는 중…");
+            ctx.drawImage(imgs.art, 0, 0, w, h);
+            point(x, y);
+            Promise.all(wait)
+              .then(() => {
+                if (id === version) show(mode);
+              })
+              .catch((e) => {
+                if (id === version) fail(e);
+              });
+            return;
+          }
+        }
+        if (mode === "art" || compare) {
+          ctx.drawImage(proof ? imgs.proof : imgs.art, 0, 0, w, h);
+          if (compare) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, (w * split) / 100, h);
+            ctx.clip();
+            ctx.drawImage(proof ? imgs.target : imgs.initial, 0, 0, w, h);
+            ctx.restore();
+            ctx.fillStyle = "#162523";
+            ctx.fillRect((w * split) / 100 - 4, 0, 8, h);
+            ctx.fillStyle = "#fff";
+            ctx.fillRect((w * split) / 100 - 2, 0, 4, h);
+            $("explain").textContent = proof ? tr("Source", "원본") : tr("Initial", "초기");
+            $("end").textContent = proof ? tr("Simulated", "관찰색") : tr("Final", "최종");
+          } else {
+            $("explain").textContent = pinned
+              ? tr("Pinned · click to release", "위치 고정 · 클릭해 해제")
+              : tr("Click to pin a sample", "클릭하면 위치가 고정됩니다");
+            $("end").textContent = d.nx + " × " + d.ny + " " + tr("tiles", "영역");
+          }
+        } else {
+          drawGrid();
+          $("explain").textContent =
+            mode === "mix"
+              ? tr("Area mix · ", "면적 배합 · ") +
+                ([...inks].filter((c, j) => mask & (1 << j)).join("") || tr("Paper", "종이"))
+              : "ΔE00   0";
+          if (mode === "error") $("end").textContent = "15+";
+        }
+        point(x, y);
+      }
+      function position(e) {
+        const rect = $("work").getBoundingClientRect();
+        const i = Math.floor((d.nx * (e.clientX - rect.left)) / rect.width),
+          j = Math.floor((d.ny * (e.clientY - rect.top)) / rect.height);
+        if (i >= 0 && i < d.nx && j >= 0 && j < d.ny) point(i, j);
+      }
+      async function load(data) {
+        const frames = { art: new Image() };
+        frames.art.src = data.art;
+        await frames.art.decode();
+        d = data;
+        imgs = frames;
+        x = Math.floor(d.nx * 0.5);
+        y = Math.floor(d.ny * 0.5);
+        step = 0;
+        mask = 15;
+        pinned = false;
+        document.querySelector('[data-mode="light"]').hidden = !d.light;
+        $("inks").replaceChildren(
+          ...[...inks].map((c, i) => {
+            const button = node("button", null, "ink"),
+              track = node("span", null);
+            track.append(node("i", null));
+            button.append(node("b", c), track, node("output", ""));
+            button.style.setProperty("--color", colors[i]);
+            button.onclick = () => {
+              mask ^= 1 << i;
+              show("mix");
+            };
+            return button;
+          }),
+        );
+        $("gain").disabled = !d.errors[1].some(
+          (v, i) => v >= 0 && d.errors[0][i] > v && d.counts[i].some(Boolean),
+        );
+        show(mode === "light" && !d.light ? "art" : mode);
+      }
+      $("work").onpointermove = (e) => {
+        if (d && !pinned && mode !== "light" && e.pointerType !== "touch") position(e);
+      };
+      $("work").onclick = (e) => {
+        if (!d || mode === "light") return;
+        if (e.pointerType === "touch") {
+          position(e);
+          pinned = true;
+        } else {
+          if (!pinned) position(e);
+          pinned = !pinned;
+        }
+        if (mode === "art") show(mode);
+        else point(x, y);
+      };
+      $("work").onkeydown = (e) => {
+        if (!d || !e.key.startsWith("Arrow")) return;
+        e.preventDefault();
+        let delta = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+        if (!delta) return;
+        const i = x + delta[0],
+          j = y + delta[1];
+        if (i >= 0 && i < d.nx && j >= 0 && j < d.ny) point(i, j);
+      };
+      document.querySelector("details").ontoggle = () => {
+        if (d) point(x, y);
+      };
+      document.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => show(b.dataset.mode)));
+      $("range").oninput = (e) => {
+        if (mode === "light") step = +e.target.value;
+        else split = +e.target.value;
+        show(mode);
+      };
+      function jump(gain) {
+        if (!d) return;
+        let best = -Infinity,
+          index = -1;
+        d.errors[1].forEach((value, i) => {
+          if (value < 0 || d.errors[0][i] < 0 || !d.counts[i].some(Boolean)) return;
+          const score = gain ? d.errors[0][i] - value : value;
+          if (score > best) {
+            index = i;
+            best = score;
+          }
+        });
+        if (index >= 0) {
+          pinned = true;
+          point(index % d.nx, Math.floor(index / d.nx));
+        }
+      }
+      $("gain").onclick = () => jump(true);
+      $("worst").onclick = () => jump(false);
+      $("unlock").onclick = () => {
+        pinned = false;
+        point(x, y);
+      };
+      $("eye").onchange = () => show(mode);
+      $("reset").onclick = () => {
+        mask = 15;
+        show("mix");
+      };
+      $("lang").onclick = () => {
+        ko = !ko;
+        language();
+      };
+      function fail(e) {
+        $("msg").textContent =
+          tr(" Could not load the artwork. ", " 그림을 불러오지 못했습니다. ") + e.message;
+      }
+      if (publicSite) {
+        const user = location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i);
+        const repo = location.pathname.split("/")[1];
+        const url =
+          user && /^[a-zA-Z0-9_.-]+$/.test(repo) && repo !== "index.html"
+            ? "https://github.com/" + user[1] + "/" + repo
+            : location.protocol === "file:"
+              ? "../README.md"
+              : null;
+        if (url)
+          for (const id of ["repo", "download"]) {
+            $(id).hidden = false;
+            $(id).href = url;
+          }
+        if (!user) $("repo").textContent = "README ↗";
+        $("sample").onchange = () => {
+          const script = node("script", null);
+          script.src = $("sample").value === "wave" ? "wave.js" : "portrait.js";
+          $("sample").disabled = true;
+          script.onload = async () => {
+            try {
+              await load(window.proofData);
+            } catch (e) {
+              fail(e);
+            } finally {
+              $("sample").disabled = false;
+              script.remove();
+            }
+          };
+          script.onerror = () => {
+            $("sample").disabled = false;
+            fail(Error(script.src));
+          };
+          document.body.append(script);
+        };
+      }
+      language();
+      load(window.proofData).catch(fail);
+    </script>
+  </body>
+</html>

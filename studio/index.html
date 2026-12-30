@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spiral CMYK</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg id="logo" viewBox="-25 -25 50 50" width="41" height="41" aria-hidden="true"></svg>Spiral
+        <span>CMYK</span>
+      </div>
+      <div class="source"><img id="thumb" alt="" /><select id="source" aria-label="Image"></select></div>
+      <button id="upload" class="outline">
+        <span class="symbol">＋</span><span data-ko="사진 열기">Open image</span>
+      </button>
+      <input type="file" id="file" accept="image/jpeg,image/png,image/tiff,image/bmp,image/webp" hidden />
+      <div class="spacer"></div>
+      <button id="lang" class="link">한국어</button>
+      <button id="inspect" class="link" data-ko="초안 분석" disabled>Inspect draft</button>
+      <button id="showExport" class="solid">
+        <svg viewBox="0 0 20 20"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4" /></svg
+        ><span data-ko="내보내기">Export</span>
+      </button>
+    </header>
+    <main>
+      <section class="desk">
+        <div class="toolbar">
+          <div class="group" id="views">
+            <button data-view="art" class="on" data-ko="나선">Spiral</button>
+            <button data-view="source" data-ko="원본">Source</button>
+            <button data-view="before" data-ko="초기 배치">Initial</button>
+            <button data-view="proof" data-ko="관찰색">Proof</button>
+          </div>
+          <div class="zooms">
+            <button id="less" aria-label="Zoom out">−</button>
+            <button id="fit" data-ko="맞춤">Fit</button>
+            <button id="more" aria-label="Zoom in">＋</button>
+          </div>
+        </div>
+        <div id="stage">
+          <div id="paper"><img draggable="false" alt="CMYK spiral" id="art" /></div>
+          <div class="loader" id="loader" data-ko="미리보기 계산 중">Rendering preview</div>
+        </div>
+        <div id="caption"><span id="state" role="status"></span><span id="zoomStatus"></span></div>
+        <div class="transport">
+          <div class="playRow">
+            <button id="play" aria-label="Play">
+              <svg viewBox="0 0 20 20"><path d="M6 3l11 7-11 7z" /></svg>
+            </button>
+            <button id="restart" aria-label="Restart">
+              <svg viewBox="0 0 20 20"><path d="M3 3v6h6 M3 9a7 7 0 1 1 1 5" /></svg>
+            </button>
+            <input type="range" id="time" min="0" max="10000" value="10000" aria-label="Seek" />
+            <span class="digits" id="elapsed"></span>
+            <select id="speed" aria-label="Speed">
+              <option>0.25×</option>
+              <option>0.5×</option>
+              <option selected>1×</option>
+              <option>2×</option>
+              <option>4×</option>
+            </select>
+          </div>
+          <div class="playRow">
+            <div class="group" id="modes">
+              <button data-mode="simultaneous" data-ko="동시">Together</button>
+              <button data-mode="sequential" data-ko="순차">By ink</button>
+            </div>
+            <select id="order" aria-label="Ink order"></select>
+            <label class="push"
+              ><input id="follow" type="checkbox" /><span data-ko="색마다 줌아웃">Follow pen</span></label
+            >
+          </div>
+        </div>
+      </section>
+      <aside>
+        <div class="panelHead">
+          <h1 data-ko="작업 설정">Studio</h1>
+          <button id="reset" class="link" data-ko="기본값">Reset</button>
+        </div>
+        <div id="inks"></div>
+        <div class="readouts"><span id="turns"></span><span id="error"></span></div>
+        <div id="controls"></div>
+      </aside>
+    </main>
+    <dialog id="exportPanel">
+      <div class="panelHead">
+        <h1 data-ko="내보내기">Export</h1>
+        <button id="close" aria-label="Close">✕</button>
+      </div>
+      <div class="group" id="formats">
+        <button class="on" data-format="png">PNG</button><button data-format="mp4">MP4</button
+        ><button data-format="3mf">3MF</button><button data-format="svg">SVG</button>
+        <button data-format="html" title="Interactive ink proof">HTML</button>
+      </div>
+      <div id="layout">
+        <figure id="model" hidden>
+          <img id="plate" alt="Simulated CMYK filament layout" />
+          <figcaption>
+            <select id="plateView" aria-label="Plate preview">
+              <option value="lit" data-ko="반사광 시뮬레이션">Reflected light</option>
+              <option value="eye" data-ko="관찰 거리 적용">At viewing distance</option>
+              <option value="flat" data-ko="재질 배치">Filament layout</option>
+            </select>
+          </figcaption>
+        </figure>
+        <div id="exportControls"></div>
+      </div>
+      <div id="estimate"></div>
+      <button id="render" class="solid" data-ko="원본에서 다시 계산해 저장">Render from source</button>
+      <div id="job" role="status"></div>
+    </dialog>
+    <div id="toast" role="alert" hidden></div>
+  </body>
+</html>
