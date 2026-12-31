@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates
 
-from . import filament
+from . import filament, rectangle
 from .color_error import rgb_image
 
 NAMES = ("Cyan", "Magenta", "Yellow", "Black")
@@ -69,7 +69,16 @@ def surface_weights(d, diameter, pitch):
     for counts in channels[:4]:
         a = fractions[counts]
         data.append(
-            np.asarray(Image.fromarray(a).resize((640, 640), Image.Resampling.BOX))
+            np.asarray(
+                Image.fromarray(a).resize(
+                    tuple(
+                        np.maximum(
+                            1, np.rint(640 * d.surface.dims / d.s.PAPER_MM).astype(int)
+                        )
+                    ),
+                    Image.Resampling.BOX,
+                )
+            )
         )
     scale = 640 * (1 - 2 * d.s.MARGIN) / diameter
     ink = gaussian_filter(
@@ -79,8 +88,8 @@ def surface_weights(d, diameter, pitch):
 
 
 def fractions(ink, scale, x, y, minimum):
-    center = (len(ink) - 1) * 0.5
-    coords = np.stack([center - y * scale, center + x * scale])
+    cy, cx = (np.array(ink.shape[:2]) - 1) * 0.5
+    coords = np.stack([cy - y * scale, cx + x * scale])
     a = np.stack(
         [
             map_coordinates(layer, coords, order=1, mode="nearest")
@@ -95,8 +104,7 @@ def fractions(ink, scale, x, y, minimum):
 
 def design(d, *, draft=False, proofs=None):
     s = d.s
-    if s.FRAME != "circle":
-        raise ValueError("3MF uses a circular plate. Choose Circle first.")
+    rect = rectangle.Rectangle(d) if s.FRAME == "full" else None
     D, bead = s.FDM_DIAMETER, s.NOZZLE_MM * 1.15
     pitch = max(s.PITCH_MM * D / s.PAPER_MM, bead * s.FDM_PITCH_FACTOR)
     if not (
@@ -111,9 +119,12 @@ def design(d, *, draft=False, proofs=None):
     r0 = pitch * 0.40
     radius = D / 2
     end = (radius - s.NOZZLE_MM - r0) / pitch - 1.0
+    if rect:
+        end = np.hypot(*rect.size) / (2 * pitch) + 1
     if end < 2:
         raise ValueError("Increase diameter or decrease pitch for at least two turns.")
-    segments = max(180, int(np.ceil(np.pi * D / max(0.3, s.NOZZLE_MM))))
+    span = np.hypot(*rect.size) if rect else D
+    segments = max(180, int(np.ceil(np.pi * span / max(0.3, s.NOZZLE_MM))))
     u = np.arange(int(end * segments) + 1) / segments
     theta = 2 * np.pi * u
     unit = np.c_[np.cos(theta), np.sin(theta)]
@@ -131,7 +142,7 @@ def design(d, *, draft=False, proofs=None):
         ratios = gaussian_filter1d(ratios, 1.25, axis=0)
         # The input is already low-pass filtered. Use a common angular grid so
         # boundaries match exactly one revolution later, even after decimation.
-        mesh_steps = max(240, int(np.ceil(np.pi * D / min(1.15, 0.30 * pitch))))
+        mesh_steps = max(240, int(np.ceil(np.pi * span / min(1.15, 0.30 * pitch))))
         if mesh_steps < segments:
             grid = np.arange(int(u[-1] * mesh_steps) + 1) / mesh_steps
             ratios = np.stack([np.interp(grid, u, v) for v in ratios.T], axis=1)
@@ -140,7 +151,7 @@ def design(d, *, draft=False, proofs=None):
             r = r0 + pitch * u
         limits = np.c_[r, r[:, None] + pitch * np.cumsum(ratios, axis=1)]
         limits[:, -1] = r + pitch
-        return (ink, scale, u, limits), unit
+        return (ink, scale, u, limits, rect), unit
 
     if not draft or not s.FDM_OPTICAL:
         field, unit = layout(ink, scale)
@@ -162,7 +173,7 @@ def design(d, *, draft=False, proofs=None):
             model["selected"] = "coverage"
     else:
         model["selected"] = "coverage"
-    ink, scale, u, limits = field
+    ink, scale, u, limits, rect = field
     model["nominal_area_fraction"] = dict(
         zip(
             NAMES,
@@ -174,7 +185,28 @@ def design(d, *, draft=False, proofs=None):
         )
     )
     parts = [("Backing", s.BASE_INK, *disk(radius, s.BASE_MM))]
-    for j in range(0 if draft else 4):
+    if rect:
+        w, h = rect.size
+        left = np.array([[-w / 2, -h / 2], [-w / 2, h / 2]])
+        parts = [("Backing", s.BASE_INK, *strip(left, left + [w, 0], 0, s.BASE_MM))]
+        if not draft:
+            region = rect.region()
+            areas = np.zeros(4)
+            for j, name in enumerate(NAMES):
+                mesh = rectangle.extrude(
+                    region,
+                    unit * limits[:, j, None],
+                    unit * limits[:, j + 1, None],
+                    s.BASE_MM,
+                    s.RELIEF_MM,
+                )
+                if mesh:
+                    v, f, areas[j] = mesh
+                    parts.append((name, j, v, f))
+            model["nominal_area_fraction"] = dict(
+                zip(NAMES, (areas / (w * h)).tolist())
+            )
+    for j in range(0 if draft or rect else 4):
         parts.append(
             (
                 NAMES[j],
@@ -199,14 +231,16 @@ def design(d, *, draft=False, proofs=None):
         "optics": model,
         "backing": NAMES[s.BASE_INK],
     }
-    return parts, info, (ink, scale, u, limits)
+    if rect:
+        info["size_mm"] = rect.size.tolist()
+    return parts, info, field
 
 
 def top_view(parts, info, field, size=1100):
     """Sample the solid cross-section for a labeled-as-simulated top view."""
     from PIL import ImageColor
 
-    _, _, u, limits = field
+    _, _, u, limits, rect = field
     colors = np.array([ImageColor.getrgb(c) for c in info["colors"]], np.uint8)
     a = (np.arange(size) + 0.5 - size / 2) * info["diameter_mm"] / (size * 0.96)
     out = np.full((size, size, 3), 249, np.uint8)
@@ -216,14 +250,18 @@ def top_view(parts, info, field, size=1100):
         angle = (np.arctan2(y, x) / (2 * np.pi)) % 1.0
         t = angle + np.floor((r - limits[0, 0]) / info["pitch_mm"] - angle)
         pix = out[j : j + 64]
-        pix[r <= info["diameter_mm"] / 2] = colors[parts[0][1]]
+        pix[rect.inside(x, y) if rect else r <= info["diameter_mm"] / 2] = colors[
+            parts[0][1]
+        ]
         valid = (t >= 0) & (t <= u[-1])
+        if rect:
+            valid &= rect.painted(x, y)
         idx = sum(
             (r[valid] > np.interp(t[valid], u, limits[:, k])).astype(int)
             for k in (1, 2, 3)
         )
         pix[valid] = colors[idx]
-    return Image.fromarray(out)
+    return Image.fromarray(filament.crop(out, rect))
 
 
 def package(parts, colors, dst, nozzle=0.4):
@@ -266,7 +304,7 @@ def package(parts, colors, dst, nozzle=0.4):
         "wall_generator": "arachne",
         "enable_prime_tower": "1",
     }
-    if nozzle == 0.4 and np.ptp(parts[0][2][:, 0]) >= 200:
+    if len(parts[0][2]) > 8 and nozzle == 0.4 and np.ptp(parts[0][2][:, 0]) >= 200:
         project.update(
             wipe_tower_x=["4"],
             wipe_tower_y=["220"],
@@ -420,7 +458,7 @@ def pixel_solid(grid, cell, z, h):
 
 def mosaic(parts, info, field, cell):
     """Benchmark only. Ordered 8×8 halftone, same mixture, disk and heights."""
-    ink, scale, u, limits = field
+    ink, scale, u, limits, rect = field
     D, p = info["diameter_mm"], info["pitch_mm"]
     n = int(np.floor(D / cell))
     a = (np.arange(n) + 0.5 - n / 2) * cell
@@ -432,6 +470,13 @@ def mosaic(parts, info, field, cell):
         & (t <= u[-1])
         & (np.hypot(abs(x) + cell / 2, abs(y) + cell / 2) < D / 2)
     )
+    if rect:
+        valid = (
+            (t >= 0)
+            & (t <= u[-1])
+            & rect.painted(x, y)
+            & rect.inside(abs(x) + cell / 2, abs(y) + cell / 2)
+        )
     w = fractions(ink, scale, x, y, info["min_radial_mm"] / p)
     b = np.array([[0.0]])
     for _ in range(3):

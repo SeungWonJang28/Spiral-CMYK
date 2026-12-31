@@ -159,17 +159,19 @@ def target(source, s, n):
         path.stat().st_mtime_ns,
         max(s.SIZE, s.NATIVE_LIMIT if s.NATIVE_SIZE else 0),
         n,
+        s.FRAME,
     )
 
 
 @lru_cache(maxsize=5)
-def _resized(source, mtime_ns, limit, n):
+def _resized(source, mtime_ns, limit, n, frame):
     im = load_source(
-        source, SimpleNamespace(FRAME="circle", SIZE=limit, NATIVE_SIZE=False)
+        source, SimpleNamespace(FRAME=frame, SIZE=limit, NATIVE_SIZE=False)
     )
+    dims = tuple(max(1, round(v * n / max(im.size))) for v in im.size)
     rgb = np.asarray(im)
     return np.stack(
-        [resize_float(LINEAR_BYTE[v], (n, n)) for v in rgb.transpose(2, 0, 1)], axis=-1
+        [resize_float(LINEAR_BYTE[v], dims) for v in rgb.transpose(2, 0, 1)], axis=-1
     )
 
 
@@ -179,7 +181,10 @@ def optimize_field(source, s, pitch, minimum, measured, draft=False):
     rgb = target(source, s, n)
     rgb = gaussian_filter(rgb, (n * pitch * 0.18 / s.FDM_DIAMETER,) * 2 + (0,))
     ref = lab(rgb).reshape(-1, 3)
-    y, x = np.mgrid[:n, :n] + 0.5 - n / 2
+    h, w = rgb.shape[:2]
+    y, x = np.mgrid[:h, :w] + 0.5
+    y -= h / 2
+    x -= w / 2
     angle = np.arctan2(-y, x) % np.pi
     sector = np.floor(angle * bins / np.pi).astype(int).ravel() % bins
     table = palette(s, (np.arange(bins) + 0.5) * np.pi / bins, measured)
@@ -197,19 +202,27 @@ def optimize_field(source, s, pitch, minimum, measured, draft=False):
     )
     weights = minimum + (1 - 4 * minimum) * samples
     actual = deposited(weights, s, pitch)
-    result = np.empty((n * n, 4))
+    result = np.empty((h * w, 4))
     for k, materials in enumerate(table):
         idx = np.flatnonzero(sector == k)
         values = lab(actual @ materials[:4])
         ids = cKDTree(values).query(ref[idx], k=5)[1]
         errors = delta_e00(ref[idx, None, :], values[ids])
         result[idx] = samples[ids[np.arange(len(idx)), errors.argmin(1)]]
-    return gaussian_filter(result.reshape(n, n, 4), (0.8, 0.8, 0)), n / s.FDM_DIAMETER
+    return gaussian_filter(result.reshape(h, w, 4), (0.8, 0.8, 0)), n / s.FDM_DIAMETER
+
+
+def crop(image, rect):
+    if rect is None:
+        return image
+    n = len(image)
+    w, h = np.maximum(1, np.rint(n * rect.size / max(rect.size)).astype(int))
+    return image[(n - h) // 2 : (n - h) // 2 + h, (n - w) // 2 : (n - w) // 2 + w]
 
 
 def proof(s, field, measured, size):
     """Render the deposited widths with backing exposure, then integrate scattered light."""
-    _, _, u, limits = field
+    _, _, u, limits, rect = field
     p = limits[0, -1] - limits[0, 0]
     w = deposited(np.diff(limits, axis=1) / p, s, p)
     bounds = limits[:, 0, None] + p * np.cumsum(w, axis=1)
@@ -224,7 +237,9 @@ def proof(s, field, measured, size):
         valid = (t >= 0) & (t <= u[-1])
         sector = np.rint(a * 1440).astype(int) % 1440
         raw = out[j : j + 64]
-        inside = r <= s.FDM_DIAMETER / 2
+        inside = rect.inside(x, y) if rect else r <= s.FDM_DIAMETER / 2
+        if rect:
+            valid &= rect.painted(x, y)
         raw[inside] = lut[sector[inside], 4]
         idx = sum(
             (r[valid] > np.interp(t[valid], u, bounds[:, k])).astype(int)
@@ -232,23 +247,27 @@ def proof(s, field, measured, size):
         )
         raw[valid] = lut[sector[valid], idx]
     return gaussian_filter(
-        out, (s.FDM_SCATTER_MM * size * 0.96 / s.FDM_DIAMETER,) * 2 + (0,)
+        crop(out, rect), (s.FDM_SCATTER_MM * size * 0.96 / s.FDM_DIAMETER,) * 2 + (0,)
     )
 
 
 def observe(source, s, render, pitch):
-    size = len(render)
-    m = round(size * 0.02)
-    area = render[m:-m, m:-m]
+    h, w = render.shape[:2]
+    my, mx = round(h * 0.02), round(w * 0.02)
+    area = render[my : h - my, mx : w - mx]
     n = 320
     ref = target(source, s, n)
-    sim = np.stack([resize_float(x, (n, n)) for x in area.transpose(2, 0, 1)], axis=2)
+    sim = np.stack(
+        [resize_float(x, ref.shape[1::-1]) for x in area.transpose(2, 0, 1)], axis=2
+    )
     sigma = s.FDM_DISTANCE_MM * np.tan(np.radians(s.FDM_ACUITY_ARCMIN / 60))
     blur = (n * sigma / s.FDM_DIAMETER,) * 2 + (0,)
     perceived = gaussian_filter(sim, blur)
     errors = delta_e00(lab(gaussian_filter(ref, blur)), lab(perceived))
     y, x = np.mgrid[:n, :n] + 0.5 - n / 2
-    valid = np.hypot(x, y) < n * 0.5
+    valid = (
+        np.hypot(x, y) < n * 0.5 if s.FRAME == "circle" else np.ones(errors.shape, bool)
+    )
     return rgb_image(perceived), {
         "mean": float(errors[valid].mean()),
         "p95": float(np.percentile(errors[valid], 95)),

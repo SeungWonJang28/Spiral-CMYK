@@ -8,11 +8,19 @@ Turn a photo into four variable-width spirals. Follow them from the center, insp
 
 ![Spiral CMYK renders Van Gogh with four paths and a magnified view of their shared origin](docs/cover.jpg)
 
+## Circle or full image
+
+**Circle** is the default. Select **Framing → Full image** to keep the entire landscape or portrait. The spiral extends to the corners and skips the sections beyond the page. Pure white and fully transparent areas are treated as blank in Full image mode.
+
+![Full-width spiral of Hokusai with the framing control](gallery/full.jpg)
+
+The local studio uses the same choice for 3MF. A 200 mm long edge on the bundled Hokusai produces a **200 × 134.34 mm** rectangular plate. Blank areas reveal the backing. [Printing notes](PRINTING.md)
+
 ## From a photo to editable ink layers
 
-Choose a photo, switch off black, and export **SVG**. Each enabled ink is a separate variable-width filled path. Choose a 150, 200 or 250 mm square page. **Measure ink** counts the 16 combinations of ink and bare paper and exports **CSV** with areas in mm². Toggle black again to see where it overlaps another color.
+Choose a photo, switch off black, and export **SVG**. Each enabled ink is a separate variable-width filled path. Choose a 150, 200 or 250 mm long edge. **Measure ink** counts the 16 combinations of ink and bare paper and exports **CSV** with areas in mm². Toggle black again to see where it overlaps another color.
 
-The browser estimates area on a 1440 px square with a 50% coverage threshold. SVG colors use RGB multiply blending and may vary across viewers. The Python studio models ink spread and exports separate plotter centerlines.
+The browser estimates area on a 1440 px long edge with a 50% coverage threshold. SVG colors use RGB multiply blending and may vary across viewers. The Python studio models ink spread and exports separate plotter centerlines.
 
 ## Try your own photo in a browser
 
@@ -22,8 +30,8 @@ The browser estimates area on a 1440 px square with a 50% coverage threshold. SV
 
 [Watch the walkthrough (MP4)](gallery/tour.mp4) · [Open the browser screenshot](gallery/browser.jpg)
 
-1. **Choose your photo** or drop a JPEG, PNG or WebP. Your file stays in the browser. A square crop fills the circle.
-2. Change the turn count and stroke width. Switch K off to see the shadows change. Play **Together** or **By ink**, then save the finished 1440 × 1440 PNG.
+1. **Choose your photo** or drop a JPEG, PNG or WebP. Your file stays in the browser. Choose Circle or Full image.
+2. Change the turn count and stroke width. Switch K off to see the shadows change. Play **Together** or **By ink**, then save the finished PNG with a 1440 px long edge.
 3. Open **Ink analysis & 3D light** for the two precomputed gallery examples. Returning to the photo page resets your session. Save your PNG first.
 
 The quick demo samples your photo along four paths and blends variable-width ribbons. It caches the paths and draws only the new section each frame. For paper absorption, measured coverage, inverse optimization and 3MF export on your own photo, [start the Python studio](#run-locally).
@@ -75,7 +83,7 @@ For an experiment, set `LANES = "fixed"` and `ALLOW_OVERPRINT = False` in [setti
 
 ## Print a spiral
 
-Choose **Circle → Export → 3MF**. Switch between the material layout, reflected light and viewing distance. These images are simulations. Generated models contain a backing disk and four closed, adjacent solids with shared boundaries.
+Choose **Circle** or **Full image**, then **Export → 3MF**. Switch between the material layout, reflected light and viewing distance. These images are simulations. Generated models contain a circular or rectangular backing and up to four color parts.
 
 Generate a 200 or 250 mm model from either included sample with **Export → 3MF**. The compact distribution includes the calibration plate.
 

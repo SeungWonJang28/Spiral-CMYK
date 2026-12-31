@@ -76,7 +76,9 @@ class Plan:
 
     def __init__(self, im, s):
         self.s = s
-        self.dims = np.array(im.size) * s.PAPER_MM / max(im.size)
+        self.blank = np.asarray(im).min(axis=2) == 255 if s.FRAME == "full" else None
+        size = im.info["source_size"]
+        self.dims = np.array(size) * s.PAPER_MM / max(size)
         p = s.PITCH_MM
         self.end = (
             s.PAPER_MM / (2 * p)
@@ -118,7 +120,18 @@ class Plan:
                 data.extend(
                     (drive[sl, c], contact[sl, c], p * lanes[sl, c], command[sl, c])
                 )
-            paths.append(np.column_stack(data))
+            path = np.column_stack(data)
+            if self.blank is not None:
+                h, w = self.blank.shape
+                xy = path[:, 1:3] / self.dims + 0.5
+                skip = (np.abs(xy - 0.5) > 0.5).any(axis=1) | self.blank[
+                    np.clip((xy[:, 1] * h).astype(int), 0, h - 1),
+                    np.clip((xy[:, 0] * w).astype(int), 0, w - 1),
+                ]
+                path[skip, 3:7] = 0
+                if details:
+                    path[skip, 7] = 0
+            paths.append(path)
         return paths, radius, dry
 
     def update(self, controls, surface, obs, seen, radius, dry, step):

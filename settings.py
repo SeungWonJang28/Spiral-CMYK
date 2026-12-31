@@ -77,7 +77,7 @@ DRAFT_SIZE = 960  # 작업 중 미리보기만 해당
 DRAFT_STEPS = 2  # 미리보기에서 최적화 반복 상한
 
 # 7. FDM용 원형 입체판. 노즐 폭 이상으로 레인 재분배
-FDM_DIAMETER = 200.0
+FDM_DIAMETER = 200.0  # 원형 지름 또는 전체 사진의 긴 변 (mm)
 NOZZLE_MM = 0.4
 FDM_PITCH_FACTOR = 8.0
 BASE_MM = 0.4

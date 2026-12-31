@@ -1,25 +1,19 @@
 <!doctype html>
 <html lang="en">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width,initial-scale=1"
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta property="og:url" content="https://seungwonjang28.github.io/Spiral-CMYK/" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta
+    property="og:description"
+    content="Turn a photo into four editable spiral ribbons and inspect 16 ink combinations. Export PNG, SVG and area measurements from your browser."
   />
-  <meta property="og:url" content="https://seungwonjang28.github.io/Spiral-CMYK/">
-<meta property="og:type" content="website">
-<meta name="twitter:card" content="summary_large_image">
-<meta property="og:description" content="Turn a photo into four editable spiral ribbons and inspect 16 ink combinations. Export PNG, SVG and area measurements from your browser.">
-<title>Spiral CMYK | Photo to spiral art generator · SVG and PNG</title>
-  <link
-    rel="canonical"
-    href="https://seungwonjang28.github.io/Spiral-CMYK/"
-  /><meta
+  <title>Spiral CMYK | Photo to spiral art generator · SVG and PNG</title>
+  <link rel="canonical" href="https://seungwonjang28.github.io/Spiral-CMYK/" /><meta
     property="og:image"
     content="https://seungwonjang28.github.io/Spiral-CMYK/cover.jpg"
   />
-  <meta
-    property="og:title"
-    content="Draw a photo with four spirals | Spiral CMYK"
-  />
+  <meta property="og:title" content="Draw a photo with four spirals | Spiral CMYK" />
   <meta
     name="description"
     content="Draw four variable-width spirals from your photo. Animate CMYK ink passes, inspect overlap and explore multicolor 3D printing."
@@ -213,99 +207,77 @@
     <b><i></i> Spiral CMYK</b>
     <nav>
       <button id="lang">한국어</button
-      ><a href="proof.html" data-k="잉크 분석 · 3D 조명 ↗"
-        >Ink analysis & 3D light ↗</a
+      ><a href="proof.html" data-k="잉크 분석 · 3D 조명 ↗">Ink analysis & 3D light ↗</a
       ><a id="repo" hidden>GitHub ↗</a>
     </nav>
   </header>
   <main>
     <article>
-      <canvas
-        id="art"
-        width="1440"
-        height="1440"
-        aria-label="CMYK spiral"
-      ></canvas>
+      <canvas id="art" width="1440" height="1440" aria-label="CMYK spiral"></canvas>
       <div class="row">
         <button id="play" data-k="▶ 그리기">▶ Draw</button
         ><select id="mode" aria-label="Order">
           <option data-k="동시">Together</option>
           <option data-k="순차">By ink</option></select
-        ><button id="original" data-k="원본 보기">Source</button
-        ><button id="save">↓ PNG</button><button id="svg">↓ SVG</button>
+        ><button id="original" data-k="원본 보기">Source</button><button id="save">↓ PNG</button
+        ><button id="svg">↓ SVG</button>
       </div>
       <div class="row">
-        <small data-k="SVG · CSV 용지 한 변">SVG & CSV · square page</small
+        <small data-k="SVG · CSV 용지 긴 변">SVG & CSV · page long edge</small
         ><select id="size" aria-label="Page size">
           <option value="150">150 mm</option>
           <option selected value="200">200 mm</option>
           <option value="250">250 mm</option>
         </select>
       </div>
-      <details
-        id="analysis"
-        style="margin-top: 15px; border-top: 1px solid #ddd; padding: 12px 0"
-      >
-        <summary
-          style="cursor: pointer; font-weight: 650"
-          data-k="잉크 면적 분석 · 16가지 겹침"
-        >
+      <details id="analysis" style="margin-top: 15px; border-top: 1px solid #ddd; padding: 12px 0">
+        <summary style="cursor: pointer; font-weight: 650" data-k="잉크 면적 분석 · 16가지 겹침">
           Measure ink · 16 overlap states
         </summary>
         <p id="report"></p>
         <div
           id="states"
-          style="
-            font-size: 14px;
-            font-variant-numeric: tabular-nums;
-            line-height: 1.7;
-          "
+          style="font-size: 14px; font-variant-numeric: tabular-nums; line-height: 1.7"
         ></div>
         <p
-          data-k="흰 여백 포함 정사각형 기준입니다. 픽셀의 절반 이상을 덮은 잉크를 세며 실제 번짐은 제외합니다."
+          data-k="흰 여백 포함 용지 기준입니다. 픽셀의 절반 이상을 덮은 잉크를 세며 실제 번짐은 제외합니다."
         >
-          Estimates over the square page including margins. A pixel counts at
-          50% ribbon coverage. Physical bleed is excluded.
+          Estimates over the page including margins. A pixel counts at 50% ribbon coverage. Physical bleed
+          is excluded.
         </p>
         <button id="csv">↓ CSV</button>
       </details>
     </article>
     <aside>
       <strong>01 / PHOTO TO SPIRAL</strong>
-      <h1 data-k="사진 한 장을 네 줄의 나선으로">
-        One photo.<br />Four spirals.
-      </h1>
-      <p
-        data-k="사진을 여기로 끌어오세요. 네 색이 중심에서 출발해 선의 굵기로 명암을 만듭니다."
-      >
-        Drop a photo here. Four inks start at the center and change width as
-        they trace the light and shadow.
+      <h1 data-k="사진 한 장을 네 줄의 나선으로">One photo.<br />Four spirals.</h1>
+      <p data-k="사진을 여기로 끌어오세요. 네 색이 중심에서 출발해 선의 굵기로 명암을 만듭니다.">
+        Drop a photo here. Four inks start at the center and change width as they trace the light and
+        shadow.
       </p>
-      <button id="openFile" class="primary" data-k="내 사진 열기">
-        Choose your photo</button
-      ><input
-        hidden
-        id="file"
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-      />
+      <div class="row" style="margin-bottom: 12px">
+        <label for="frame" data-k="그림 영역">Framing</label
+        ><select id="frame">
+          <option value="circle" data-k="원형">Circle</option>
+          <option value="full" data-k="전체 사진">Full image</option>
+        </select>
+      </div>
+      <button id="openFile" class="primary" data-k="내 사진 열기">Choose your photo</button
+      ><input hidden id="file" type="file" accept="image/jpeg,image/png,image/webp" />
       <small id="status" role="status"></small>
       <section>
-        <label class="row" for="turns"
-          ><span data-k="회전 수">Turns</span><output id="t"></output></label
+        <label class="row" for="turns"><span data-k="회전 수">Turns</span><output id="t"></output></label
         ><input type="range" min="12" max="100" value="46" id="turns" />
         <label class="row" for="weight"
-          ><span data-k="선폭 배율">Stroke width</span
-          ><output id="w"></output></label
+          ><span data-k="선폭 배율">Stroke width</span><output id="w"></output></label
         ><input type="range" min="40" max="190" value="115" id="weight" />
         <div class="row">
-          <span data-k="잉크 선택">Ink passes</span
-          ><button id="reset" data-k="초기화">Reset</button>
+          <span data-k="잉크 선택">Ink passes</span><button id="reset" data-k="초기화">Reset</button>
         </div>
         <div id="channels"></div>
         <small
-          data-k="브라우저 전용 간이 렌더링입니다. 사진은 기기에서만 처리하며 가운데 정사각형을 사용합니다."
-          >Quick browser render · Center crop · Your photo stays on this
+          data-k="브라우저 전용 간이 렌더링입니다. 사진은 기기에서만 처리하며 전체 사진은 원래 비율을 유지합니다."
+          >Quick browser render · Full image keeps the aspect ratio · Your photo stays on this
           device.</small
         >
       </section>
@@ -317,8 +289,8 @@
       <p
         data-k="고흐와 호쿠사이 예제로 16가지 잉크 겹침과 색차를 살펴보고 같은 3D 원판에 여덟 방향으로 빛을 비춰 보세요."
       >
-        Inspect 16 ink combinations in Van Gogh and Hokusai, then relight the
-        same 3D print from eight directions.
+        Inspect 16 ink combinations in Van Gogh and Hokusai, then relight the same 3D print from eight
+        directions.
       </p>
     </div>
     <a href="proof.html" data-k="두 작품 분석하기 →">Explore both works →</a>
@@ -328,25 +300,20 @@
     <p
       data-k="내 사진의 선폭과 레인을 역최적화하고 PNG, MP4, SVG, HTML, 3MF로 저장하려면 프로젝트 폴더에서 python main.py를 실행하세요."
     >
-      Run <code>python main.py</code> in the project folder to optimize widths
-      and lanes for your photo and export PNG, MP4, SVG, HTML or 3MF.
+      Run <code>python main.py</code> in the project folder to optimize widths and lanes for your photo and
+      export PNG, MP4, SVG, HTML or 3MF.
     </p>
   </footer>
   <footer>
-    <h2 data-k="사진을 나선형 SVG로 변환하기">
-      Turn a photo into layered spiral art
-    </h2>
+    <h2 data-k="사진을 나선형 SVG로 변환하기">Turn a photo into layered spiral art</h2>
     <p
       data-k="SVG는 켜진 색마다 선폭이 변하는 면을 별도 그룹에 저장합니다. 면적 분석을 열면 16가지 조합을 CSV로 저장할 수 있습니다."
     >
-      This free browser spiral art generator turns a photo into four editable
-      SVG ribbon groups. Switch off any ink to omit it. Open Measure ink to
-      export the area of every CMYK combination as CSV. The Python studio also
-      exports pen plotter paths and multicolor 3MF models for Bambu Studio.
+      This free browser spiral art generator turns a photo into four editable SVG ribbon groups. Switch off
+      any ink to omit it. Open Measure ink to export the area of every CMYK combination as CSV. The Python
+      studio also exports pen plotter paths and multicolor 3MF models for Bambu Studio.
     </p>
-    <a href="https://github.com/SeungWonJang28/Spiral-CMYK"
-      >Spiral CMYK on GitHub ↗</a
-    >
+    <a href="https://github.com/SeungWonJang28/Spiral-CMYK">Spiral CMYK on GitHub ↗</a>
   </footer>
   <script>
     const $ = (id) => document.getElementById(id),
@@ -358,6 +325,9 @@
     source.width = source.height = N;
     const colors = ["#009ed4", "#db176b", "#ffcf18", "#182131"],
       active = [true, true, true, true];
+    let W = N,
+      H = N,
+      current;
     let ko = navigator.language.startsWith("ko"),
       pixels,
       paths,
@@ -379,10 +349,8 @@
             "Cannot open image. Try JPEG, PNG or WebP.",
             "이미지를 열 수 없습니다. JPG, PNG, WebP를 사용하세요.",
           )
-        : tr("Local preview · 1440 × 1440", "로컬 미리보기 · 1440 × 1440");
-      $("original").textContent = original
-        ? tr("Spiral", "나선 보기")
-        : tr("Source", "원본 보기");
+        : tr("Local preview", "로컬 미리보기") + " · " + W + " × " + H;
+      $("original").textContent = original ? tr("Spiral", "나선 보기") : tr("Source", "원본 보기");
     }
     $("lang").onclick = () => {
       ko = !ko;
@@ -397,30 +365,39 @@
     function build() {
       histogram = null;
       const turns = +$("turns").value,
-        pitch = 690 / turns,
+        full = $("frame").value === "full",
+        extent = full ? Math.hypot(W, H) / 2 : 690,
+        pitch = extent / turns,
         gain = $("weight").value / 100;
       $("t").value = turns;
       $("w").value = gain.toFixed(2) + "×";
       paths = colors.map((_, c) => {
         const list = [];
         let a = 0;
-        while (a <= turns * 2 * Math.PI) {
+        while (a <= (turns + (full ? 1 : 0)) * 2 * Math.PI) {
           const r = (pitch * a) / (2 * Math.PI),
             angle = a + (c * Math.PI) / 2,
             x = Math.cos(angle),
             y = Math.sin(angle),
-            i = 4 * (Math.floor(720 + r * x) + N * Math.floor(720 + r * y));
+            ix = Math.floor(W / 2 + r * x),
+            iy = Math.floor(H / 2 + r * y),
+            i = 4 * (Math.min(W - 1, Math.max(ix, 0)) + W * Math.min(H - 1, Math.max(iy, 0)));
           const v = Math.max(pixels[i], pixels[i + 1], pixels[i + 2]) / 255;
           const ink = c === 3 ? 1 - v : v - pixels[i + c] / 255;
-          const half = Math.min(
-            r,
-            pitch * Math.min(0.49, 0.009 + 0.39 * gain * ink),
-          );
+          const half =
+            full &&
+            (pixels[i] + pixels[i + 1] + pixels[i + 2] === 765 ||
+              ix < -pitch ||
+              iy < -pitch ||
+              ix >= W + pitch ||
+              iy >= H + pitch)
+              ? 0
+              : Math.min(r, pitch * Math.min(0.49, 0.009 + 0.39 * gain * ink));
           list.push([
-            720 + x * (r - half),
-            720 + y * (r - half),
-            720 + x * (r + half),
-            720 + y * (r + half),
+            W / 2 + x * (r - half),
+            H / 2 + y * (r - half),
+            W / 2 + x * (r + half),
+            H / 2 + y * (r + half),
           ]);
           a += Math.min(0.12, 3.5 / (r + 1));
         }
@@ -462,8 +439,7 @@
       clear();
       let start,
         last = 0;
-      const fraction = (t, c) =>
-        $("mode").selectedIndex ? Math.min(1, Math.max(0, 4 * t - c)) : t;
+      const fraction = (t, c) => ($("mode").selectedIndex ? Math.min(1, Math.max(0, 4 * t - c)) : t);
       function step(now) {
         start ??= now;
         const p = Math.min(1, (now - start) / 8000);
@@ -485,16 +461,16 @@
     function measure() {
       if (!paths) return;
       if (!histogram) {
-        const mask = new Uint8Array(N * N),
+        const mask = new Uint8Array(W * H),
           layer = document.createElement("canvas");
-        layer.width = layer.height = N;
+        layer.width = W;
+        layer.height = H;
         const g = layer.getContext("2d", { willReadFrequently: true });
         for (let c = 0; c < 4; c++) {
           g.clearRect(0, 0, N, N);
           paint(c, 0, 1, g);
-          const rgba = g.getImageData(0, 0, N, N).data;
-          for (let i = 0; i < mask.length; i++)
-            if (rgba[i * 4 + 3] >= 128) mask[i] |= 1 << c;
+          const rgba = g.getImageData(0, 0, W, H).data;
+          for (let i = 0; i < mask.length; i++) if (rgba[i * 4 + 3] >= 128) mask[i] |= 1 << c;
         }
         histogram = new Uint32Array(16);
         for (const state of mask) histogram[state]++;
@@ -508,10 +484,9 @@
       const rows = ["inks,pixels,percent,area_mm2"];
       $("states").replaceChildren();
       counts.forEach((n, i) => {
-        const name =
-          [..."CMYK"].filter((_, c) => i & (1 << c)).join("") || "Paper";
+        const name = [..."CMYK"].filter((_, c) => i & (1 << c)).join("") || "Paper";
         if (i & (i - 1)) overlap += n;
-        const percent = ((100 * n) / (N * N)).toFixed(2),
+        const percent = ((100 * n) / (W * H)).toFixed(2),
           square = (area * n).toFixed(2);
         const row = document.createElement("div");
         row.className = "row";
@@ -524,10 +499,10 @@
       });
       $("report").textContent =
         tr("Ink coverage ", "잉크 면적 ") +
-        ((1 - counts[0] / N / N) * 100).toFixed(1) +
+        ((1 - counts[0] / W / H) * 100).toFixed(1) +
         "% · " +
         tr("Overlap ", "겹침 ") +
-        ((overlap / N / N) * 100).toFixed(1) +
+        ((overlap / W / H) * 100).toFixed(1) +
         "%";
       return rows.join("\n");
     }
@@ -550,23 +525,18 @@
       refresh();
       const size = $("size").value;
       const parts = [
-        `<svg xmlns="http://www.w3.org/2000/svg" width="${size}mm" height="${size}mm" viewBox="0 0 1440 1440"><title>Spiral CMYK</title><rect width="1440" height="1440" fill="white"/>`,
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${(size * W) / N}mm" height="${(size * H) / N}mm" viewBox="0 0 ${W} ${H}" overflow="hidden"><title>Spiral CMYK</title><defs><clipPath id="frame"><rect width="${W}" height="${H}"/></clipPath></defs><rect width="${W}" height="${H}" fill="white"/>`,
       ];
       paths.forEach((p, c) => {
         if (!active[c]) return;
         const points = [];
         for (const a of p) points.push(a[0].toFixed(2) + "," + a[1].toFixed(2));
-        for (let i = p.length - 1; i >= 0; i--)
-          points.push(p[i][2].toFixed(2) + "," + p[i][3].toFixed(2));
+        for (let i = p.length - 1; i >= 0; i--) points.push(p[i][2].toFixed(2) + "," + p[i][3].toFixed(2));
         parts.push(
-          `<g id="${"CMYK"[c]}" style="mix-blend-mode:multiply" fill="${colors[c]}"><path d="M${points.join(" ")}Z"/></g>`,
+          `<g clip-path="url(#frame)" id="${"CMYK"[c]}" style="mix-blend-mode:multiply" fill="${colors[c]}"><path d="M${points.join(" ")}Z"/></g>`,
         );
       });
-      download(
-        "spiral-ribbons.svg",
-        "image/svg+xml",
-        parts.join("") + "</svg>",
-      );
+      download("spiral-ribbons.svg", "image/svg+xml", parts.join("") + "</svg>");
     };
 
     $("save").onclick = () => {
@@ -604,6 +574,23 @@
         .forEach((b) => b.setAttribute("aria-pressed", "true"));
       refresh();
     };
+    function fitImage() {
+      if (!current) return;
+      const img = current,
+        d = Math.min(img.width, img.height),
+        full = $("frame").value === "full",
+        scale = N / Math.max(img.width, img.height);
+      canvas.width = source.width = W = full ? Math.max(1, Math.round(img.width * scale)) : N;
+      canvas.height = source.height = H = full ? Math.max(1, Math.round(img.height * scale)) : N;
+      sc.fillStyle = "white";
+      sc.fillRect(0, 0, W, H);
+      if (full) sc.drawImage(img, 0, 0, W, H);
+      else sc.drawImage(img, (img.width - d) / 2, (img.height - d) / 2, d, d, 0, 0, W, H);
+      pixels = sc.getImageData(0, 0, W, H).data;
+      failed = false;
+      refresh();
+    }
+    $("frame").onchange = fitImage;
     async function read(file) {
       const id = ++request,
         url = file
@@ -614,23 +601,8 @@
         img.src = url;
         await img.decode();
         if (id !== request) return;
-        const d = Math.min(img.width, img.height);
-        sc.fillStyle = "white";
-        sc.fillRect(0, 0, N, N);
-        sc.drawImage(
-          img,
-          (img.width - d) / 2,
-          (img.height - d) / 2,
-          d,
-          d,
-          0,
-          0,
-          N,
-          N,
-        );
-        pixels = sc.getImageData(0, 0, N, N).data;
-        failed = false;
-        refresh();
+        current = img;
+        fitImage();
       } catch {
         if (id === request) {
           failed = true;

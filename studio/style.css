@@ -782,3 +782,5 @@ dialog::backdrop {
     align-self: start;
   }
 }
+
+#plate {object-fit:contain}

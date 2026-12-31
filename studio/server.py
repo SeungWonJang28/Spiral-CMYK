@@ -349,8 +349,6 @@ class Studio:
                 raise ValueError(
                     "Source matching exceeds the grid limit. Reduce samples or turn off source matching."
                 )
-        if kind == "3mf" and s.FRAME != "circle":
-            raise ValueError("Choose Circle for a 3MF plate.")
         if kind == "mp4" and not shutil.which("ffmpeg"):
             raise ValueError("FFmpeg with libx264 is required for MP4.")
         with self.lock:

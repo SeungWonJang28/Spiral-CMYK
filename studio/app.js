@@ -254,7 +254,7 @@ function controls() {
 function outputControls() {
   $("exportControls").replaceChildren();
   const modelFields = [
-    ["FDM_DIAMETER", "Plate diameter", "원판 지름", 35, 250, 1, " mm"],
+    ["FDM_DIAMETER", "Diameter / long edge", "지름 / 긴 변", 35, 250, 1, " mm"],
     ["NOZZLE_MM", "Nozzle", "노즐", 0.2, 0.8, 0.2, " mm"],
     ["FDM_PITCH_FACTOR", "Pitch / bead width", "피치 ÷ 비드 폭", 4.5, 16, 0.5],
     ["BASE_MM", "Backing", "받침 두께", 0.4, 5, 0.1, " mm"],
@@ -324,7 +324,7 @@ let plateTimer,
   platePending = false,
   plateBusy = false;
 function updatePlate() {
-  const visible = format === "3mf" && s.FRAME === "circle" && $("exportPanel").open;
+  const visible = format === "3mf" && $("exportPanel").open;
   $("model").hidden = !visible;
   $("exportPanel").classList.toggle("wide", visible);
   clearTimeout(plateTimer);
@@ -366,7 +366,7 @@ async function drawPlate() {
 }
 function estimate() {
   updatePlate();
-  $("render").disabled = exporting || (format === "3mf" && s.FRAME !== "circle");
+  $("render").disabled = exporting;
   if (format === "3mf") {
     const pitch = Math.max(
       (s.PITCH_MM * s.FDM_DIAMETER) / s.PAPER_MM,
@@ -381,12 +381,19 @@ function estimate() {
             "Simulated PLA. Verify layers, printer and filament slots.",
             "PLA 시뮬레이션. 슬라이서에서 층 높이와 장비, 필라멘트 순서를 확인하세요.",
           )
-        : localize("Select Circle first.", "그림 영역을 원형으로 바꾸세요.");
-    if (s.FRAME === "circle") {
-      const turns = (s.FDM_DIAMETER / 2 - s.NOZZLE_MM) / pitch - 1.4;
+        : localize(
+            "Rectangular plate · Verify tower clearance and thin edges.",
+            "직사각형 받침 · 타워 간격과 가장자리 선폭을 확인하세요.",
+          );
+    {
+      const full = s.FRAME === "full",
+        dims = draft?.source || [1, 1],
+        mm = dims.map((v) => (s.FDM_DIAMETER * v) / Math.max(...dims));
+      const turns = full
+        ? Math.hypot(...mm) / (2 * pitch) + 1
+        : (s.FDM_DIAMETER / 2 - s.NOZZLE_MM) / pitch - 1.4;
       $("estimate").textContent =
-        "Ø " +
-        s.FDM_DIAMETER +
+        (full ? mm.map((x) => x.toFixed(1)).join(" × ") : "Ø " + s.FDM_DIAMETER) +
         " × " +
         (s.BASE_MM + s.RELIEF_MM).toFixed(2) +
         " mm · " +
@@ -635,7 +642,7 @@ async function checkJob(status) {
       return;
     }
     exporting = false;
-    $("render").disabled = format === "3mf" && s.FRAME !== "circle";
+    $("render").disabled = exporting;
     $("showExport").querySelector("span").textContent = localize("Export", "내보내기");
     if (job.state === "error") {
       $("job").textContent = job.message;

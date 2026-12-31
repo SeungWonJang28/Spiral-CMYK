@@ -4,6 +4,14 @@
 
 Try the [swatch plate](gallery/swatches.3mf) before committing to a large disk. It uses a 62 × 47 mm backing and twelve 12 mm squares. Our A1 slice estimated 29 min 27 s and 6.24 g. The backing and black squares share a filament.
 
+## Rectangular plates
+
+Select **Full image** before exporting. Set `FRAME = "full"` for unattended runs. `FDM_DIAMETER` sets the longer side in millimeters. Read the actual width and height from `size_mm` in `relief.json`. The default `"circle"` keeps the disk workflow. Install the updated requirements for Shapely 2.1 or later.
+
+![Portrait plate preview in the studio](gallery/full-print.jpg)
+
+The plate keeps its continuous backing. The color layer stops at the four borders and leaves the backing exposed on pure white areas after nozzle-scale downsampling. Transparent pixels are composited over white. The default backing is black. Small details and narrow clipped ribbon tips can disappear during slicing. Check each layer. A rectangle occupies the bed corners differently from a disk. Check the prime tower and purge areas before printing. The disk timing table applies only to circular prints.
+
 ## Measure your material
 
 1. Use the same spool, slicer profile, backing, layer height, cooling, speed and surface pattern that you intend to use on the disk. The generated swatches follow the selected backing and assumed layer height.

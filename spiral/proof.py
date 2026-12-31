@@ -86,6 +86,7 @@ def light_study(d, field, info, reference=None):
     return {
         "angles": results,
         "diameter": s.FDM_DIAMETER,
+        "size": info.get("size_mm"),
         "tilt": s.FDM_LIGHT_ANGLE,
         "distance": s.FDM_DISTANCE_MM,
         "finish": s.FDM_FINISH,
